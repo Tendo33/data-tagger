@@ -2,10 +2,18 @@
 set -e
 
 # ========== Environment variables and path settings ==========
-source /root/github_projet/data-tagger/.env
+# Get the directory where this script is located
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
-INPUT_FILE="/root/github_projet/data-tagger/data/alpaca_zh_demo.json"
-OUTPUT_DIR="/root/github_projet/data-tagger/data/tagged"
+# Source environment variables from .env file if it exists
+if [ -f "$PROJECT_ROOT/.env" ]; then
+    source "$PROJECT_ROOT/.env"
+fi
+
+# Set default paths if not provided in environment
+INPUT_FILE="${INPUT_FILE:-$PROJECT_ROOT/data/alpaca_zh_demo.json}"
+OUTPUT_DIR="${OUTPUT_DIR:-$PROJECT_ROOT/data/tagged}"
 
 # API model names
 API_MODEL_NAME="$CHAT_MODEL_NAME"

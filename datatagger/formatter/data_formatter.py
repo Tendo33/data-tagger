@@ -6,6 +6,7 @@ from collections import OrderedDict
 from typing import Any, Dict, Generator, List, Optional
 
 from datatagger.settings.base_formatter_setting import BaseFormatterSettings
+from datatagger.utils.logger import setup_logger
 from tqdm import tqdm
 
 ALLOWED_TASK_CATEGORIES = [
@@ -54,6 +55,7 @@ class UnifiedDataFormatter:
     def __init__(self, settings: BaseFormatterSettings):
         self.settings = settings
         self._total_processed = 0
+        self.logger = setup_logger("data_formatter", console_log_level=settings.log_level)
 
     def run(self):
         """
@@ -130,8 +132,8 @@ class UnifiedDataFormatter:
                 else:
                     return len(json.load(f))
         except (IOError, json.JSONDecodeError) as e:
-            print(f"Error counting entries in file: {e}", file=sys.stderr)
-            sys.exit(1)
+            self.logger.error(f"Error counting entries in file: {e}")
+            raise
 
     def _iter_data(self) -> Generator[Dict[str, Any], None, None]:
         """
@@ -153,8 +155,8 @@ class UnifiedDataFormatter:
                     if line.strip():
                         yield json.loads(line)
         except (FileNotFoundError, json.JSONDecodeError) as e:
-            print(f"Error reading data file: {e}", file=sys.stderr)
-            sys.exit(1)
+            self.logger.error(f"Error reading data file: {e}")
+            raise
         finally:
             if "f" in locals() and f is not sys.stdin:
                 f.close()
@@ -169,8 +171,8 @@ class UnifiedDataFormatter:
                     f.write(json.dumps(item, ensure_ascii=False) + "\n")
             self._total_processed += len(batch)
         except IOError as e:
-            print(f"Error writing batch to file: {e}", file=sys.stderr)
-            sys.exit(1)
+            self.logger.error(f"Error writing batch to file: {e}")
+            raise
 
     def _convert_jsonl_to_json(self, jsonl_path: str, json_path: str):
         """
@@ -184,8 +186,8 @@ class UnifiedDataFormatter:
                 items = [json.loads(line) for line in f_in if line.strip()]
                 json.dump(items, f_out, ensure_ascii=False, indent=4)
         except (IOError, FileNotFoundError) as e:
-            print(f"Error converting JSONL to JSON: {e}", file=sys.stderr)
-            sys.exit(1)
+            self.logger.error(f"Error converting JSONL to JSON: {e}")
+            raise
 
     def process_entry(self, entry: Dict[str, Any]) -> Optional[OrderedDict]:
         """
@@ -351,4 +353,7 @@ if __name__ == "__main__":
         formatter.run()
     except Exception as e:
         print(f"\n❌ An unexpected error occurred: {e}", file=sys.stderr)
-        sys.exit(1)
+        # Use a default logger for the main entry point
+        logger = setup_logger("data_formatter_main", console_log_level="INFO")
+        logger.error(f"Unexpected error in data formatter: {e}")
+        raise

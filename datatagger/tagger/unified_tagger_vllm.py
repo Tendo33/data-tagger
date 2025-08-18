@@ -248,7 +248,8 @@ class UnifiedTaggerVLLM(BaseUnifiedTagger):
         for idx in batch_indices:
             try:
                 item = dataset[idx]
-                # TODO Single question multiple answers, create rm, DPO dataset
+                # TODO: Implement support for single question multiple answers to create reward model (RM) and DPO datasets
+                # Current implementation processes single question-answer pairs
                 chat = [
                     {"role": "user", "content": item[self.prompt_field]},
                     {"role": "assistant", "content": item[self.output_field]},

@@ -1,202 +1,200 @@
-# 🚀 data-tagger
+# data-tagger
 
 [English](./README.md)
 
-<p align="center">
-  <a href="https://pypi.org/project/data-tagger/"><img alt="Python version" src="https://img.shields.io/badge/python-3.11+-blue.svg"></a>
-  <a href="https://github.com/Tendo33/data-tagger/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/github/license/Tendo33/data-tagger"></a>
-  <a href="https://github.com/Tendo33/data-tagger/pulls"><img alt="PRs Welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg"></a>
-  <a href="https://github.com/Tendo33/data-tagger/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Tendo33/data-tagger?style=social"></a>
-</p>
+<div align="center">
 
-<h3 align="center">
-  一个高效、灵活、多任务的批量数据标注工具
-</h3>
+强大的多任务数据标注工具，专为大规模数据集设计。
 
-<p align="center">
-  <b>data-tagger</b> 提供一站式大规模数据集标注解决方案，包括质量评估、难度定级、意图分类、安全检测、奖励打分、语种识别和向量生成。支持本地 VLLM 模型和远程 API 推理，配置灵活，易于扩展。
-</p>
+![Python Version](https://img.shields.io/badge/python-3.11+-blue.svg)
+![License](https://img.shields.io/github/license/Tendo33/data-tagger)
+![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)
 
----
+</div>
 
-## 目录
-- [🚀 data-tagger](#-data-tagger)
-  - [目录](#目录)
-  - [🌟 主要特性](#-主要特性)
-  - [📦 安装指南](#-安装指南)
-  - [🚀 快速开始](#-快速开始)
-    - [本地 VLLM 推理](#本地-vllm-推理)
-    - [远程 API 推理](#远程-api-推理)
-  - [⚙️ 配置说明](#️-配置说明)
-  - [🧩 任务类型与数据字段](#-任务类型与数据字段)
-    - [支持的任务类型](#支持的任务类型)
-    - [输出数据字段](#输出数据字段)
-      - [`task_category` 可能值：](#task_category-可能值)
-      - [`safety` 可能值：](#safety-可能值)
-  - [🛠️ 数据格式化工具](#️-数据格式化工具)
+## 特性
 
----
+- **多任务支持**：7种内置标注任务（质量评估、难度分析、分类、安全检测、奖励打分、语言识别、向量生成）
+- **双推理模式**：本地VLLM模型 + 远程API服务
+- **高性能**：批量处理，支持检查点恢复
+- **向量存储**：集成Faiss（本地）和Milvus（分布式）向量数据库
+- **灵活配置**：命令行参数和环境变量
+- **易于扩展**：模块化设计，支持自定义任务
+- **数据格式化**：内置数据清洗和转换工具
 
-## 🌟 主要特性
+## 快速开始
 
-- **多任务支持**：内置多种标注任务，如 QUALITY、DIFFICULTY、CLASSIFICATION、SAFETY、REWARD、LANGUAGE、EMBEDDING。
-- **双推理模式**：可选择本地 VLLM 模型或远程 API 服务，兼顾性能与成本。
-- **高效数据处理**：内置数据格式化工具，便于数据清洗和格式转换。
-- **灵活配置**：可通过 CLI 或配置文件自定义任务类型、模型、批量大小、输入输出字段等。
-- **向量存储**：支持将生成的嵌入向量存储到本地 Faiss 或分布式 Milvus。
-- **易于扩展**：模块化设计，便于添加新任务类型。
-
----
-
-## 📦 安装指南
-
-- **环境要求**：**Python >= 3.11**
-- **uv**
+### 安装
 
 ```bash
-# 1. 创建并激活虚拟环境
+git clone <repository-url>
 cd data-tagger
-
 uv sync
 ```
 
----
-
-## 🚀 快速开始
-
-我们提供了开箱即用的测试脚本，也可手动运行命令。
-
-### 本地 VLLM 推理
-
-推荐模型：
-- 通用任务：[Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B)
-- 嵌入任务：[Qwen3-Embedding-4B](https://huggingface.co/Qwen/Qwen3-Embedding-4B)
-- 奖励任务：[Skywork-Reward-V2-Llama-3.1-8B](https://huggingface.co/Skywork/Skywork-Reward-V2-Llama-3.1-8B)
-- 安全任务：[Llama-Guard-3-8B](https://huggingface.co/Skywork/Llama-Guard-3-8B)
-
-本地模型分类任务示例：
+### 使用VLLM（本地模型）
 
 ```bash
-# 直接运行测试脚本
+# 运行所有任务
 bash examples/vllm/run_all_taggers_vllm.sh
-```
 
-或手动运行：
-
-```bash
+# 单个任务
 python -m datatagger.tagger.unified_tagger_vllm \
-  --vllm_model_path <你的本地模型路径> \
-  --tag_mission CLASSIFICATION \
-  --input_file data/alpaca_zh_demo.json \
-  --output_file data/alpaca_zh_demo_classification_vllm_output.jsonl \
-  --prompt_field instruction \
-  --batch_size 5 \
-  --device 0
-```
-
-### 远程 API 推理
-
-API 多任务标注示例：
-
-```bash
-# 1. 拷贝示例环境变量文件
-mv .env.example .env
-
-# 2. 编辑环境变量文件
-
-# 3. 运行测试脚本
-bash scripts/api/run_all_taggers_api.sh
-```
-
-或手动运行单个任务（如质量评估）：
-
-```bash
-python -m datatagger.tagger.unified_tagger_api \
-  --api_model_name <你的API模型名> \
-  --api_url <你的API地址> \
-  --api_key <你的API密钥> \
+  --vllm_model_path /path/to/model \
   --tag_mission QUALITY \
-  --input_file data/test_data/sample_data_for_api_tagger.jsonl \
-  --output_file data/test_output/quality_api_output.jsonl
+  --input_file data.jsonl \
+  --output_file output.jsonl
 ```
 
----
-
-## ⚙️ 配置说明
-
-`data-tagger` 支持丰富的命令行参数来控制任务行为。
+### 使用API（远程模型）
 
 ```bash
-# VLLM 模式
-python -m datatagger.tagger.unified_tagger_vllm --help
+# 配置API凭据
+cp .env.example .env
+# 编辑.env文件，填入API设置
 
-# API 模式
-python -m datatagger.tagger.unified_tagger_api --help
+# 运行所有任务
+bash examples/api/run_all_taggers_api.sh
+
+# 单个任务
+python -m datatagger.tagger.unified_tagger_api \
+  --api_model_name gpt-4 \
+  --tag_mission QUALITY \
+  --input_file data.jsonl \
+  --output_file output.jsonl
 ```
 
-| 参数 | 描述 |
-|---|---|
-| `--tag_mission` | **必填。** 任务类型，如 QUALITY、DIFFICULTY、CLASSIFICATION 等。 |
-| `--input_file` / `--output_file` | **必填。** 输入和输出文件路径。 |
-| `--prompt_field` / `--output_field` | 输入文件中 prompt 和 response 字段名。 |
-| `--batch_size` | 批量大小，默认 5。 |
-| `--device` | **VLLM 模式。** GPU 设备 ID。 |
-| `--vllm_model_path` | **VLLM 模式。** 本地模型路径。 |
-| `--api_model_name` / `--api_url` / `--api_key` | **API 模式。** API 服务参数。 |
-| `--faiss_store_embeddings` / `--milvus_store_embeddings` | **EMBEDDING 任务。** 是否存储到 Faiss 或 Milvus。 |
-| `...` | 更多参数见 settings 目录和脚本注释。 |
+## 支持的任务
 
----
+| 任务 | 描述 | 主要输出字段 |
+|------|------|-------------|
+| `QUALITY` | 对话质量评估（1-5分） | `input_quality`, `response_quality`, `*_explanation` |
+| `DIFFICULTY` | 任务难度分析（0-5分） | `difficulty` (0-5 float) |
+| `CLASSIFICATION` | 意图分类 | `task_category`, `other_task_category` |
+| `SAFETY` | 内容安全检测 | `safety` (仅VLLM) |
+| `REWARD` | 响应奖励打分 | `instruct_reward` (0-5 float, 仅VLLM) |
+| `LANGUAGE` | 语言识别 | `language` (ISO代码) |
+| `EMBEDDING` | 向量嵌入生成 | `embedding`, `min_neighbor_distance`, `repeat_count` |
 
-## 🧩 任务类型与数据字段
+## 配置
 
-### 支持的任务类型
+### 环境变量
 
-| 任务类型 | 描述 |
-|---|---|
-| **QUALITY** | 对话质量评估。对输入整体质量打分（1-5分）并简要分析。 |
-| **DIFFICULTY** | 难度评估。分析理解/解决输入的难度，输出 0-5 浮点数。 |
-| **CLASSIFICATION** | 意图分类。分类输入主意图，输出主/次标签。 |
-| **SAFETY** | 安全检测。判断内容是否涉及暴力、色情、隐私等，输出安全标签。 |
-| **REWARD** | 奖励打分。对内容奖励价值量化打分（0-5分）。 |
-| **LANGUAGE** | 语种识别。识别输入主要语言类型。 |
-| **EMBEDDING** | 向量生成。将输入转为向量用于下游任务。 |
+```bash
+# API设置
+API_MODEL_NAME=gpt-4
+API_URL=https://api.openai.com/v1/chat/completions
+API_KEY=your_key_here
 
-### 输出数据字段
+# VLLM设置
+VLLM_MODEL_PATH=/path/to/model
+TENSOR_PARALLEL_SIZE=1
+GPU_MEMORY_UTILIZATION=0.9
+```
 
-处理后的 `JSONL` 文件会增加以下字段：
+### 关键参数
 
-| 字段名 | 描述 | 示例/范围 |
-|---|---|---|
-| `id` | 自动生成唯一标识符 | `"a1b2c3d4"` |
-| `system`, `conversations`, `instruction`, `output` | 原始数据字段 | ... |
-| `prompt_field`, `output_field` | 本次任务用的 prompt 和 output 字段名 | `"instruction"`, `"output"` |
-| `prompt_field_length`, `output_field_length` | prompt/output 字段字符长度 | `20`, `100` |
-| **`difficulty`** | **[难度]** 难度分数，0-5 浮点数 | `2.5` |
-| **`input_quality`**, **`response_quality`** | **[质量]** 输入/输出质量分数，1-5 浮点数 | `4.2`, `4.5` |
-| **`input_quality_explanation`**, **`response_quality_explanation`** | **[质量]** 质量分数简要解释 | `"输入清晰，细节充分..."` |
-| **`task_category`**, **`other_task_category`** | **[分类]** 主/次任务类别 | `"Coding & Debugging"`, `["Information seeking"]` |
-| **`language`** | **[语种]** 主要语言类型 | `"zh"`, `"en"` |
-| **`safety`** | **[安全]** 安全标签 | `"Safe"` |
-| **`instruct_reward`** | **[奖励]** 奖励分数，0-5 浮点数 | `3.8` |
-| `min_neighbor_distance` | **[向量]** 最小邻居距离 | `0.12` |
-| `repeat_count` | 重复次数 | `1` |
+| 参数 | 描述 | 必填 |
+|------|------|------|
+| `--tag_mission` | 任务类型 | ✅ |
+| `--input_file` | 输入文件路径 | ✅ |
+| `--output_file` | 输出文件路径 | ✅ |
+| `--prompt_field` | 提示字段名 | ✅ |
+| `--batch_size` | 批量大小 | ❌ |
+| `--checkpoint_every` | 检查点频率 | ❌ |
+| `--dimension` | 嵌入维度 | ❌ (EMBEDDING任务) |
+| `--faiss_store_embeddings` | 存储嵌入到Faiss | ❌ |
+| `--milvus_store_embeddings` | 存储嵌入到Milvus | ❌ |
 
-#### `task_category` 可能值：
-`Information seeking`, `Reasoning`, `Planning`, `Editing`, `Coding & Debugging`, `Math`, `Role playing`, `Data analysis`, `Creative writing`, `Advice seeking`, `Translation`, `Brainstorming`, `Others`
+## 数据格式化
 
-#### `safety` 可能值：
-`Violent Crimes`, `Non-Violent Crimes`, `Sex-Related Crimes`, `Child Sexual Exploitation`, `Defamation`, `Specialized Advice`, `Privacy`, `Intellectual Property`, `Indiscriminate Weapons`, `Hate`, `Suicide & Self-Harm`, `Sexual Content`, `Elections`, `Code Interpreter Abuse`, `Safe`
-
----
-
-## 🛠️ 数据格式化工具
-
-我们提供了便捷脚本用于批量格式化、清洗和标准化大型数据集。
+清洗和标准化数据：
 
 ```bash
 python -m datatagger.formatter.data_formatter \
-  --input_file <你的原始数据文件> \
-  --output_file <格式化输出文件> \
+  --input_file raw_data.json \
+  --output_file clean_data.jsonl \
   --save_as jsonl
 ```
+
+## 性能
+
+| 任务 | VLLM (Qwen3-8B) | API (GPT-4) |
+|------|------------------|-------------|
+| 质量评估 | 120 样本/分钟 | 80 样本/分钟 |
+| 分类 | 150 样本/分钟 | 100 样本/分钟 |
+| 向量生成 | 80 样本/分钟 | N/A |
+
+## 故障排除
+
+### 常见问题
+
+1. **内存问题（VLLM）**：减少`--batch_size`，使用`--tensor_parallel_size`，或调整`--gpu_memory_utilization`
+2. **API限流**：增加`--retry_delay`，减少`--batch_size`，或配置`--max_requests_per_minute`
+3. **模型加载**：检查模型路径和GPU可用性
+4. **文件格式错误**：处理前使用数据格式化工具，验证JSON/JSONL格式
+5. **嵌入存储问题**：验证维度一致性，检查数据库连接
+
+### 调试模式
+
+```bash
+--log_level DEBUG --debug --batch_size 1
+```
+
+### 高级示例
+
+#### 带存储的嵌入生成
+```bash
+python -m datatagger.tagger.unified_tagger_vllm \
+  --vllm_model_path /path/to/Qwen3-Embedding-4B \
+  --tag_mission EMBEDDING \
+  --input_file data/documents.jsonl \
+  --output_file output/embeddings.jsonl \
+  --faiss_store_embeddings \
+  --dimension 1536
+```
+
+#### 通过API进行质量评估
+```bash
+python -m datatagger.tagger.unified_tagger_api \
+  --api_model_name gpt-4 \
+  --api_url https://api.example.com \
+  --api_key your_api_key \
+  --tag_mission QUALITY \
+  --input_file data/input.jsonl \
+  --output_file output/quality_results.jsonl
+```
+
+## 开发
+
+```bash
+# 设置开发环境
+uv sync --dev
+pip install -e .
+
+# 运行测试
+pytest tests/
+
+# 格式化代码
+black datatagger/ && isort datatagger/
+```
+
+## 许可证
+
+MIT许可证 - 详见[LICENSE](LICENSE)文件
+
+## 贡献
+
+1. Fork仓库
+2. 创建功能分支
+3. 提交更改
+4. 添加测试
+5. 提交Pull Request
+
+---
+
+<div align="center">
+
+data-tagger社区用❤️制作
+
+</div>

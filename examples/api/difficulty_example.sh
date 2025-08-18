@@ -7,7 +7,7 @@ API_URL="$OPENAI_BASE_URL"
 API_KEY="$OPENAI_API_KEY"
 
 python -m datatagger.tagger.unified_tagger_api \
-  --mission DIFFICULTY \
+  --tag_mission DIFFICULTY \
   --input_file data/alpaca_zh_demo.json \
   --output_file data/tagged/alpaca_zh_demo_difficulty.jsonl \
   --api_url $API_URL \

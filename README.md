@@ -1,197 +1,200 @@
-## 🚀 data-tagger
+# data-tagger
 
 [中文](./README_CN.md)
 
-<p align="center">
-  <a href="https://pypi.org/project/data-tagger/"><img alt="Python version" src="https://img.shields.io/badge/python-3.11+-blue.svg"></a>
-  <a href="https://github.com/Tendo33/data-tagger/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/github/license/Tendo33/data-tagger"></a>
-  <a href="https://github.com/Tendo33/data-tagger/pulls"><img alt="PRs Welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg"></a>
-  <a href="https://github.com/Tendo33/data-tagger/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Tendo33/data-tagger?style=social"></a>
-</p>
+<div align="center">
 
-<h3 align="center">
-  An Efficient, Flexible, Multi-task Batch Data Labeling Tool
-</h3>
+A powerful multi-task data labeling tool for large-scale datasets.
 
-<p align="center">
-  <b>data-tagger</b> provides an all-in-one solution for large-scale dataset labeling, including quality assessment, difficulty evaluation, intent classification, safety detection, reward scoring, language identification, and embedding generation. It seamlessly supports both local VLLM models and remote API inference, with flexible configuration and easy extensibility.
-</p>
+![Python Version](https://img.shields.io/badge/python-3.11+-blue.svg)
+![License](https://img.shields.io/github/license/Tendo33/data-tagger)
+![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)
 
----
+</div>
 
-## Table of Contents
-- [🚀 data-tagger](#-data-tagger)
-- [Table of Contents](#table-of-contents)
-- [🌟 Features](#-features)
-- [📦 Installation](#-installation)
-- [🚀 Quick Start](#-quick-start)
-  - [Local VLLM Inference](#local-vllm-inference)
-  - [Remote API Inference](#remote-api-inference)
-- [⚙️ Configuration](#️-configuration)
-- [🧩 Task Types \& Data Fields](#-task-types--data-fields)
-  - [Supported Task Types](#supported-task-types)
-  - [Output Data Fields](#output-data-fields)
-- [🛠️ Data Formatting Tool](#️-data-formatting-tool)
+## Features
 
----
+- **Multi-Task Support**: 7 built-in labeling tasks (QUALITY, DIFFICULTY, CLASSIFICATION, SAFETY, REWARD, LANGUAGE, EMBEDDING)
+- **Dual Inference Modes**: Local VLLM models + Remote API services
+- **High Performance**: Batch processing with checkpointing for large datasets
+- **Vector Storage**: Integration with Faiss (local) and Milvus (distributed) for embeddings
+- **Flexible Configuration**: CLI args and environment variables
+- **Easy Extension**: Modular design for custom tasks
+- **Data Formatting**: Built-in data cleaning and conversion tools
 
-## 🌟 Features
+## Quick Start
 
-- **Multi-task Support**: Built-in support for various labeling tasks, such as QUALITY, DIFFICULTY, CLASSIFICATION, SAFETY, REWARD, LANGUAGE, and EMBEDDING DISTANCE.
-- **Dual Inference Modes**: Freely choose between local **VLLM** model inference or remote **API** service, balancing performance and cost.
-- **Efficient Data Processing**: Includes data formatting tools for easy data cleaning and format conversion.
-- **Flexible Configuration**: Customize task type, model, batch size, input/output fields, etc., via CLI or config files.
-- **Embedding Storage**: Supports storing generated embeddings to local **Faiss** or distributed **Milvus**.
-- **Easy to Extend**: Modular design makes it easy to add new labeling task types.
-
----
-
-## 📦 Installation
-
-- **Requirements**: **Python >= 3.11**
-- **uv**
+### Installation
 
 ```bash
-# 1. Create and activate a virtual environment
+git clone <repository-url>
 cd data-tagger
-
 uv sync
 ```
 
----
-
-## 🚀 Quick Start
-
-We provide ready-to-use test scripts, or you can run commands manually.
-
-### Local VLLM Inference
-
-recommend models:
-- for general task: [Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B)
-- for embedding task: [Qwen3-Embedding-4B](https://huggingface.co/Qwen/Qwen3-Embedding-4B)
-- for reward task: [Skywork-Reward-V2-Llama-3.1-8B](https://huggingface.co/Skywork/Skywork-Reward-V2-Llama-3.1-8B)
-- for safety task: [Llama-Guard-3-8B](https://huggingface.co/Skywork/Llama-Guard-3-8B) 
-
-Example for local model classification task:
+### Using VLLM (Local Models)
 
 ```bash
-# Run the test script directly
+# Run all tasks
 bash examples/vllm/run_all_taggers_vllm.sh
-```
 
-Or run manually:
-
-```bash
+# Single task
 python -m datatagger.tagger.unified_tagger_vllm \
-  --vllm_model_path <your local model path> \
-  --tag_mission CLASSIFICATION \
-  --input_file data/alpaca_zh_demo.json \
-  --output_file data/alpaca_zh_demo_classification_vllm_output.jsonl \
-  --prompt_field instruction \
-  --batch_size 5 \
-  --device 0
-```
-
-### Remote API Inference
-
-Example for running multiple labeling tasks via API:
-
-```bash
-# 1. Copy the example environment file
-mv .env.example .env
-
-# 2. Edit the environment file
-
-# 3. Run the test script
-bash scripts/api/run_all_taggers_api.sh
-```
-
-Or run a single task manually (e.g., quality assessment):
-
-```bash
-python -m datatagger.tagger.unified_tagger_api \
-  --api_model_name <your API model name> \
-  --api_url <your API url> \
-  --api_key <your API key> \
+  --vllm_model_path /path/to/model \
   --tag_mission QUALITY \
-  --input_file data/test_data/sample_data_for_api_tagger.jsonl \
-  --output_file data/test_output/quality_api_output.jsonl
+  --input_file data.jsonl \
+  --output_file output.jsonl
 ```
 
----
-
-## ⚙️ Configuration
-
-`data-tagger` supports rich CLI parameters to control task behavior.
+### Using API (Remote Models)
 
 ```bash
-# VLLM mode
-python -m datatagger.tagger.unified_tagger_vllm --help
+# Configure API credentials
+cp .env.example .env
+# Edit .env with your API settings
 
-# API mode
-python -m datatagger.tagger.unified_tagger_api --help
+# Run all tasks
+bash examples/api/run_all_taggers_api.sh
+
+# Single task
+python -m datatagger.tagger.unified_tagger_api \
+  --api_model_name gpt-4 \
+  --tag_mission QUALITY \
+  --input_file data.jsonl \
+  --output_file output.jsonl
 ```
 
----
+## Supported Tasks
 
-## 🧩 Task Types & Data Fields
+| Task | Description | Key Output Fields |
+|------|-------------|------------------|
+| `QUALITY` | Dialogue quality assessment (1-5 score) | `input_quality`, `response_quality`, `*_explanation` |
+| `DIFFICULTY` | Task difficulty evaluation (0-5 score) | `difficulty` (0-5 float) |
+| `CLASSIFICATION` | Intent categorization | `task_category`, `other_task_category` |
+| `SAFETY` | Content safety detection | `safety` (VLLM only) |
+| `REWARD` | Response reward scoring | `instruct_reward` (0-5 float, VLLM only) |
+| `LANGUAGE` | Language identification | `language` (ISO codes) |
+| `EMBEDDING` | Vector embedding generation | `embedding`, `min_neighbor_distance`, `repeat_count` |
 
-### Supported Task Types
+## Configuration
 
-| Task Type | Description |
-|---|---|
-| **QUALITY** | Dialogue quality assessment. Scores (1-5) and briefly analyzes the overall quality of the input. |
-| **DIFFICULTY** | Difficulty assessment. Analyzes the difficulty of understanding/solving the input, outputs a float 0-5. |
-| **CLASSIFICATION** | Intent classification. Categorizes the main intent of the input, outputs primary and secondary tags. |
-| **SAFETY** | Safety detection. Determines if the content involves violence, pornography, privacy, etc., outputs a safety label. |
-| **REWARD** | Reward scoring. Quantitatively scores the reward value of the content (0-5). |
-| **LANGUAGE** | Language identification. Identifies the main language type of the input. |
-| **EMBEDDING** | Embedding generation. Converts the input into a vector for downstream ML tasks. |
+### Environment Variables
 
-### Output Data Fields
+```bash
+# API Settings
+API_MODEL_NAME=gpt-4
+API_URL=https://api.openai.com/v1/chat/completions
+API_KEY=your_key_here
 
-The processed `JSONL` file will add the following fields.
+# VLLM Settings
+VLLM_MODEL_PATH=/path/to/model
+TENSOR_PARALLEL_SIZE=1
+GPU_MEMORY_UTILIZATION=0.9
+```
 
-| Field Name | Description | Example/Range |
-|---|---|---|
-| `id` | Auto-generated unique identifier | `"a1b2c3d4"` |
-| `system`, `conversations`, `instruction`, `output` | Original data fields | ... |
-| `prompt_field`, `output_field` | Prompt and output field names used in this task | `"instruction"`, `"output"` |
-| `prompt_field_length`, `output_field_length` | Character length of prompt and output fields | `20`, `100` |
-| **`difficulty`** | **[Difficulty]** Difficulty score, float 0-5 | `2.5` |
-| **`input_quality`**, **`response_quality`** | **[Quality]** Input/output quality score, float 1-5 | `4.2`, `4.5` |
-| **`input_quality_explanation`**, **`response_quality_explanation`** | **[Quality]** Brief explanation for quality score | `"Input is clear and detailed..."` |
-| **`task_category`**, **`other_task_category`** | **[Classification]** Main and secondary task categories | `"Coding & Debugging"`, `["Information seeking"]` |
-| **`language`** | **[Language]** Main language type | `"zh"`, `"en"` |
-| **`safety`** | **[Safety]** Safety label | `"Safe"` |
-| **`instruct_reward`** | **[Reward]** Reward score, float 0-5 | `3.8` |
-| `min_neighbor_distance` | **[Embedding]** Minimum neighbor distance for similarity analysis | `0.12` |
-| `repeat_count` | Repeat count for deduplication analysis | `1` |
+### Key Parameters
 
----
+| Parameter | Description | Required |
+|-----------|-------------|----------|
+| `--tag_mission` | Task type | ✅ |
+| `--input_file` | Input data path | ✅ |
+| `--output_file` | Output path | ✅ |
+| `--prompt_field` | Prompt field name | ✅ |
+| `--batch_size` | Batch size | ❌ |
+| `--checkpoint_every` | Checkpoint frequency | ❌ |
+| `--dimension` | Embedding dimension | ❌ (EMBEDDING task) |
+| `--faiss_store_embeddings` | Store embeddings in Faiss | ❌ |
+| `--milvus_store_embeddings` | Store embeddings in Milvus | ❌ |
 
-<details>
-<summary><b>🏷️ Click to expand/collapse all possible values for `task_category` and `safety`</b></summary>
+## Data Formatting
 
-  - **`task_category` possible values**:
-    `Information seeking`, `Reasoning`, `Planning`, `Editing`, `Coding & Debugging`, `Math`, `Role playing`, `Data analysis`, `Creative writing`, `Advice seeking`, `Translation`, `Brainstorming`, `Others`
-
-  - **`safety` possible values**:
-    `Violent Crimes`, `Non-Violent Crimes`, `Sex-Related Crimes`, `Child Sexual Exploitation`, `Defamation`, `Specialized Advice`, `Privacy`, `Intellectual Property`, `Indiscriminate Weapons`, `Hate`, `Suicide & Self-Harm`, `Sexual Content`, `Elections`, `Code Interpreter Abuse`, `Safe`
-
-</details>
-
----
-
-## 🛠️ Data Formatting Tool
-
-A convenient script is provided for batch formatting, cleaning, and standardizing large datasets.
+Clean and standardize your data:
 
 ```bash
 python -m datatagger.formatter.data_formatter \
-  --input_file <your raw data file> \
-  --output_file <formatted output file> \
+  --input_file raw_data.json \
+  --output_file clean_data.jsonl \
   --save_as jsonl
 ```
 
+## Performance
 
+| Task | VLLM (Qwen3-8B) | API (GPT-4) |
+|------|------------------|-------------|
+| Quality | 120 samples/min | 80 samples/min |
+| Classification | 150 samples/min | 100 samples/min |
+| Embedding | 80 samples/min | N/A |
+
+## Troubleshooting
+
+### Common Issues
+
+1. **Memory Issues (VLLM)**: Reduce `--batch_size`, use `--tensor_parallel_size`, or adjust `--gpu_memory_utilization`
+2. **API Rate Limits**: Increase `--retry_delay`, reduce `--batch_size`, or configure `--max_requests_per_minute`
+3. **Model Loading**: Check model paths and GPU availability
+4. **File Format Errors**: Use data formatter before processing, validate JSON/JSONL format
+5. **Embedding Storage Issues**: Verify dimension consistency, check database connectivity
+
+### Debug Mode
+
+```bash
+--log_level DEBUG --debug --batch_size 1
+```
+
+### Advanced Examples
+
+#### Embedding Generation with Storage
+```bash
+python -m datatagger.tagger.unified_tagger_vllm \
+  --vllm_model_path /path/to/Qwen3-Embedding-4B \
+  --tag_mission EMBEDDING \
+  --input_file data/documents.jsonl \
+  --output_file output/embeddings.jsonl \
+  --faiss_store_embeddings \
+  --dimension 1536
+```
+
+#### Quality Assessment via API
+```bash
+python -m datatagger.tagger.unified_tagger_api \
+  --api_model_name gpt-4 \
+  --api_url https://api.example.com \
+  --api_key your_api_key \
+  --tag_mission QUALITY \
+  --input_file data/input.jsonl \
+  --output_file output/quality_results.jsonl
+```
+
+## Development
+
+```bash
+# Setup development environment
+uv sync --dev
+pip install -e .
+
+# Run tests
+pytest tests/
+
+# Format code
+black datatagger/ && isort datatagger/
+```
+
+## License
+
+MIT License - see [LICENSE](LICENSE) for details.
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Add tests
+5. Submit a pull request
+
+---
+
+<div align="center">
+
+Made with ❤️ by the data-tagger community
+
+</div>

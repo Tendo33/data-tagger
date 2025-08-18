@@ -3,16 +3,24 @@ set -e
 
 # ========== Environment variables and path settings ==========
 export CUDA_VISIBLE_DEVICES=1
-source /root/github_projet/data-tagger/.env
+# Get the directory where this script is located
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
-INPUT_FILE="/root/github_projet/data-tagger/data/alpaca_zh_demo.json"
-OUTPUT_DIR="/root/github_projet/data-tagger/data/tagged"
+# Source environment variables from .env file if it exists
+if [ -f "$PROJECT_ROOT/.env" ]; then
+    source "$PROJECT_ROOT/.env"
+fi
 
-# Model paths (local inference)
-LLM_MODEL_PATH="/mnt/public/base_llms/hub/AI-ModelScope/Qwen3-8B"
-REWARD_MODEL_PATH="/mnt/public/base_llms/hub/AI-ModelScope/Skywork-Reward-V2-Llama-3.1-8B"
-EMBEDDING_MODEL_PATH="/mnt/public/base_llms/hub/AI-ModelScope/Qwen3-Embedding-4B"
-SAFETY_MODEL_PATH="/mnt/public/base_llms/hub/AI-ModelScope/Llama-Guard-3-8B"
+# Set default paths if not provided in environment
+INPUT_FILE="${INPUT_FILE:-$PROJECT_ROOT/data/alpaca_zh_demo.json}"
+OUTPUT_DIR="${OUTPUT_DIR:-$PROJECT_ROOT/data/tagged}"
+
+# Model paths (local inference) - use environment variables if available
+LLM_MODEL_PATH="${LLM_MODEL_PATH:-/mnt/public/base_llms/hub/AI-ModelScope/Qwen3-8B}"
+REWARD_MODEL_PATH="${REWARD_MODEL_PATH:-/mnt/public/base_llms/hub/AI-ModelScope/Skywork-Reward-V2-Llama-3.1-8B}"
+EMBEDDING_MODEL_PATH="${EMBEDDING_MODEL_PATH:-/mnt/public/base_llms/hub/AI-ModelScope/Qwen3-Embedding-4B}"
+SAFETY_MODEL_PATH="${SAFETY_MODEL_PATH:-/mnt/public/base_llms/hub/AI-ModelScope/Llama-Guard-3-8B}"
 
 mkdir -p "$OUTPUT_DIR"
 

@@ -81,7 +81,6 @@ class BaseUnifiedTagger:
         Automatically determine output and checkpoint file suffixes based on settings.output_file (if provided),
         ensuring checkpoint_data_file matches output_file's suffix, and checkpoint_state_file is always .json.
         """
-        import os
 
         if settings.output_file:
             output_file = settings.output_file

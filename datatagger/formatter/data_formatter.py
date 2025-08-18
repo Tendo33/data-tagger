@@ -57,14 +57,14 @@ class UnifiedDataFormatter:
         self._total_processed = 0
         self.logger = setup_logger("data_formatter", console_log_level=settings.log_level)
 
-    def run(self):
+    def run(self) -> None:
         """
         Main formatting workflow: count -> iterate/process -> batch save -> finish.
         """
-        print("🚀 Starting data formatting...")
-        print(f"  - Input: {self.settings.input_file}")
-        print(f"  - Output: {self.settings.output_file}")
-        print(f"  - Internal batch size: {self.DEFAULT_BATCH_SIZE}")
+        self.logger.info("🚀 Starting data formatting...")
+        self.logger.info(f"  - Input: {self.settings.input_file}")
+        self.logger.info(f"  - Output: {self.settings.output_file}")
+        self.logger.info(f"  - Internal batch size: {self.DEFAULT_BATCH_SIZE}")
 
         is_json_format = self.settings.output_file.lower().endswith(".json")
         output_path = self.settings.output_file
@@ -72,9 +72,9 @@ class UnifiedDataFormatter:
 
         self._prepare_output_files(output_path, temp_path)
 
-        print("  - Counting total entries...")
+        self.logger.info("  - Counting total entries...")
         total_entries = self._count_entries()
-        print(f"  - Found {total_entries} entries to process.")
+        self.logger.info(f"  - Found {total_entries} entries to process.")
 
         batch = []
         data_iterator = self._iter_data()
@@ -97,21 +97,21 @@ class UnifiedDataFormatter:
             pbar.update(len(batch))
 
         if is_json_format:
-            print("  - Finalizing JSON file...")
+            self.logger.info("  - Finalizing JSON file...")
             self._convert_jsonl_to_json(temp_path, output_path)
             os.remove(temp_path)
 
-        print(
+        self.logger.info(
             f"\n✅ Successfully converted {self._total_processed} entries to '{output_path}'."
         )
 
-    def _prepare_output_files(self, output_path: str, temp_path: str):
+    def _prepare_output_files(self, output_path: str, temp_path: str) -> None:
         """
         Clean up possible old output files.
         """
         for path in {output_path, temp_path}:
             if os.path.exists(path):
-                print(f"  - Removing existing file: {path}")
+                self.logger.info(f"  - Removing existing file: {path}")
                 os.remove(path)
 
     def _count_entries(self) -> int:
@@ -121,7 +121,7 @@ class UnifiedDataFormatter:
         try:
             # Handle reading from stdin
             if self.settings.input_file == "/dev/stdin":
-                print(
+                self.logger.info(
                     "  - Reading from stdin, cannot pre-count. Progress bar will not show total."
                 )
                 return 0  # Cannot determine total for a stream
@@ -161,7 +161,7 @@ class UnifiedDataFormatter:
             if "f" in locals() and f is not sys.stdin:
                 f.close()
 
-    def _write_batch(self, batch: List[OrderedDict], path: str):
+    def _write_batch(self, batch: List[OrderedDict], path: str) -> None:
         """
         Append a batch of data to the file (always JSONL format).
         """
@@ -174,7 +174,7 @@ class UnifiedDataFormatter:
             self.logger.error(f"Error writing batch to file: {e}")
             raise
 
-    def _convert_jsonl_to_json(self, jsonl_path: str, json_path: str):
+    def _convert_jsonl_to_json(self, jsonl_path: str, json_path: str) -> None:
         """
         Convert a temporary JSONL file to a valid JSON array file and format the output.
         """
@@ -189,25 +189,12 @@ class UnifiedDataFormatter:
             self.logger.error(f"Error converting JSONL to JSON: {e}")
             raise
 
-    def process_entry(self, entry: Dict[str, Any]) -> Optional[OrderedDict]:
-        """
-        Process a single data entry and convert it to the target format.
-        """
-        cleaned_entry = self._clean_entry(entry)
+    def _generate_entry_id(self) -> str:
+        """Generate a unique ID for the entry."""
+        return str(uuid.uuid4())[:8]
 
-        if not self._can_build_conversation(cleaned_entry):
-            tqdm.write("Warning: Skipping an entry due to missing conversation fields.")
-            return None
-
-        od = OrderedDict()
-
-        # 1. Core identity info (use UUID)
-        new_id = str(uuid.uuid4())[:8]
-        od["id"] = new_id
-
-        # 2. Conversation content
-        od["system"] = cleaned_entry.get("system")
-        od["conversations"] = self._build_conversations(cleaned_entry, self.settings)
+    def _validate_conversation_fields(self, od: OrderedDict, cleaned_entry: Dict[str, Any]) -> None:
+        """Validate and set prompt/output fields from conversations."""
         # prompt field validation logic
         prompt_value = cleaned_entry.get(
             self.settings.prompt_field,
@@ -216,11 +203,12 @@ class UnifiedDataFormatter:
         if od["conversations"]:
             first_conv = od["conversations"][0]
             if first_conv.get("from") != "human":
-                print(
-                    f"[Warning] Entry id={od['id']} prompt_field is not correctly filled, first conversation is not human, prompt field will be set to None."
+                self.logger.warning(
+                    f"Entry id={od['id']} prompt_field is not correctly filled, first conversation is not human, prompt field will be set to None."
                 )
                 prompt_value = None
         od[self.settings.prompt_field] = prompt_value
+        
         # output field validation logic
         output_value = cleaned_entry.get(
             self.settings.output_field,
@@ -230,15 +218,18 @@ class UnifiedDataFormatter:
         if od["conversations"]:
             last_conv = od["conversations"][-1]
             if last_conv.get("from") != "gpt":
-                print(
-                    f"[Warning] Entry id={od['id']} output_field is not correctly filled, last conversation is not gpt, output field will be set to None."
+                self.logger.warning(
+                    f"Entry id={od['id']} output_field is not correctly filled, last conversation is not gpt, output field will be set to None."
                 )
                 output_value = None
         od[self.settings.output_field] = output_value
+        
+        # Add length fields
         od[f"{self.settings.prompt_field}_length"] = len(od[self.settings.prompt_field])
         od[f"{self.settings.output_field}_length"] = len(od[self.settings.output_field])
 
-        # 3. Meta data and evaluation fields (new version adaptation)
+    def _add_metadata_fields(self, od: OrderedDict, cleaned_entry: Dict[str, Any]) -> None:
+        """Add metadata and evaluation fields to the entry."""
         od["intent"] = cleaned_entry.get("intent")
         od["knowledge"] = cleaned_entry.get("knowledge")
         od["difficulty"] = self._parse_score(cleaned_entry.get("difficulty"), 0, 5)
@@ -260,7 +251,8 @@ class UnifiedDataFormatter:
         od["other_task_category"] = cleaned_entry.get("other_task_category", [])
         od["language"] = cleaned_entry.get("language")
 
-        # 4. Other ML-related fields
+    def _add_ml_fields(self, od: OrderedDict, cleaned_entry: Dict[str, Any]) -> None:
+        """Add machine learning related fields to the entry."""
         od["safety"] = (
             cleaned_entry.get("safety")
             if cleaned_entry.get("safety") in ALLOWED_SAFETY_LABELS
@@ -272,7 +264,35 @@ class UnifiedDataFormatter:
         od["repeat_count"] = cleaned_entry.get("repeat_count")
         od["min_similar_instruction"] = cleaned_entry.get("min_similar_instruction")
 
-        # 移除所有值为 None 的字段，保持输出整洁
+    def process_entry(self, entry: Dict[str, Any]) -> Optional[OrderedDict]:
+        """
+        Process a single data entry and convert it to the target format.
+        """
+        cleaned_entry = self._clean_entry(entry)
+
+        if not self._can_build_conversation(cleaned_entry):
+            self.logger.warning("Skipping an entry due to missing conversation fields.")
+            return None
+
+        od = OrderedDict()
+
+        # 1. Core identity info
+        od["id"] = self._generate_entry_id()
+
+        # 2. Conversation content
+        od["system"] = cleaned_entry.get("system")
+        od["conversations"] = self._build_conversations(cleaned_entry, self.settings)
+        
+        # 3. Validate and set conversation fields
+        self._validate_conversation_fields(od, cleaned_entry)
+
+        # 4. Add metadata and evaluation fields
+        self._add_metadata_fields(od, cleaned_entry)
+
+        # 5. Add ML-related fields
+        self._add_ml_fields(od, cleaned_entry)
+
+        # Remove None values to keep output clean
         return OrderedDict((k, v) for k, v in od.items() if v is not None)
 
     def _clean_entry(self, entry: Dict[str, Any]) -> Dict[str, Any]:
@@ -333,7 +353,7 @@ class UnifiedDataFormatter:
         return has_sharegpt or has_alpaca or has_history
 
     @staticmethod
-    def _parse_score(value, min_value=0, max_value=5, as_int=False):
+    def _parse_score(value: Any, min_value: float = 0, max_value: float = 5, as_int: bool = False) -> Optional[float]:
         """将分数字段转为float，限定在min_value-max_value之间，as_int为True时转为int，异常或超出范围返回None"""
         try:
             if value is None:
@@ -342,7 +362,7 @@ class UnifiedDataFormatter:
             if min_value <= v <= max_value:
                 return int(v) if as_int else v
             return None
-        except Exception:
+        except (ValueError, TypeError):
             return None
 
 
@@ -352,8 +372,7 @@ if __name__ == "__main__":
         formatter = UnifiedDataFormatter(settings)
         formatter.run()
     except Exception as e:
-        print(f"\n❌ An unexpected error occurred: {e}", file=sys.stderr)
         # Use a default logger for the main entry point
         logger = setup_logger("data_formatter_main", console_log_level="INFO")
-        logger.error(f"Unexpected error in data formatter: {e}")
+        logger.error(f"\n❌ An unexpected error occurred: {e}")
         raise

@@ -1,9 +1,10 @@
+from contextlib import contextmanager
 from typing import Any, Dict, List, Optional, Tuple
 
 from datatagger.settings.base_tagger_setting import TagMission
 from datatagger.settings.tagger_settings_vllm import TaggerSettingsVLLM
 from datatagger.tagger.base_tagger import BaseUnifiedTagger
-from datatagger.utils.file_utils import load_dataset_from_file
+from datatagger.utils.file_utils import load_dataset_from_file, release_gpu_memory
 from lingua import LanguageDetectorBuilder
 from transformers import AutoTokenizer
 from vllm import LLM, PoolingParams, SamplingParams
@@ -20,6 +21,7 @@ class UnifiedTaggerVLLM(BaseUnifiedTagger):
         self.max_model_len = settings.max_model_len
         self.tensor_parallel_size = settings.tensor_parallel_size
         self.gpu_memory_utilization = settings.gpu_memory_utilization
+        self._llm_instances = []
         # Initialize language detector if mission is LANGUAGE
         if self.mission == TagMission.LANGUAGE:
             self.logger.info("Building language detector from all languages")
@@ -54,113 +56,74 @@ class UnifiedTaggerVLLM(BaseUnifiedTagger):
                 )
                 raise
 
-    def get_llm(self) -> Tuple[Optional[LLM], Optional[Any], Optional[Any]]:
-        if self.mission == TagMission.LANGUAGE:
-            return None, None, None
-        if self.mission == TagMission.REWARD:
-            self.logger.info(
-                f"Loading reward model from {self.settings.vllm_model_path}"
-            )
-            rm_llm = LLM(
-                model=self.settings.vllm_model_path,
-                task="classify",
-                override_pooler_config={"softmax": False},
-                dtype=self.settings.dtype,
-                quantization=self.settings.quantization
-                if self.settings.quantization != "None"
-                else None,
-                kv_cache_dtype=self.settings.kv_cache_dtype,
-                max_model_len=self.settings.max_model_len,
-                tensor_parallel_size=self.settings.tensor_parallel_size,
-                gpu_memory_utilization=self.settings.gpu_memory_utilization,
-                trust_remote_code=True,
-                enable_prefix_caching=True,
-                enforce_eager=True,
-            )
-            rm_tokenizer = AutoTokenizer.from_pretrained(self.settings.vllm_model_path)
-            return rm_llm, None, rm_tokenizer
-        if self.mission == TagMission.SAFETY:
-            self.logger.info("Loading vllm model for SAFETY task...")
-            llm = LLM(
-                model=self.vllm_model_path,
-                dtype=self.settings.dtype,
-                quantization=self.settings.quantization
-                if self.settings.quantization != "None"
-                else None,
-                kv_cache_dtype=self.settings.kv_cache_dtype,
-                max_model_len=self.settings.max_model_len,
-                tensor_parallel_size=self.settings.tensor_parallel_size,
-                gpu_memory_utilization=self.settings.gpu_memory_utilization,
-                trust_remote_code=True,
-                task="generate",
-                enable_prefix_caching=True,
-                enforce_eager=True,
-            )
-            tokenizer = AutoTokenizer.from_pretrained(
-                self.vllm_model_path,
-                use_fast=True,
-                trust_remote_code=True,
-            )
-            params = SamplingParams(
-                temperature=self.settings.temperature,
-                max_tokens=self.settings.max_tokens,
-                repetition_penalty=self.settings.repetition_penalty,
-                stop=["}"],
-                include_stop_str_in_output=True,
-            )
-            return llm, params, tokenizer
-        if self.mission == TagMission.EMBEDDING:
-            self.logger.info("Loading vllm model for EMBEDDING task...")
-            llm = LLM(
-                model=self.vllm_model_path,
-                dtype=self.settings.dtype,
-                quantization=self.settings.quantization
-                if self.settings.quantization != "None"
-                else None,
-                kv_cache_dtype=self.settings.kv_cache_dtype,
-                max_model_len=self.settings.max_model_len,
-                tensor_parallel_size=self.settings.tensor_parallel_size,
-                gpu_memory_utilization=self.settings.gpu_memory_utilization,
-                trust_remote_code=True,
-                task="embedding",
-                enable_prefix_caching=True,
-                enforce_eager=True,
-            )
-            tokenizer = AutoTokenizer.from_pretrained(
-                self.vllm_model_path,
-                use_fast=True,
-                trust_remote_code=True,
-            )
-            params = PoolingParams(dimensions=self.dimension)
-            return llm, params, tokenizer
-        self.logger.info(f"Loading vllm model for {self.mission} task...")
-        llm = LLM(
-            model=self.vllm_model_path,
-            dtype=self.settings.dtype,
-            quantization=self.settings.quantization
-            if self.settings.quantization != "None"
-            else None,
-            kv_cache_dtype=self.settings.kv_cache_dtype,
-            max_model_len=self.settings.max_model_len,
-            tensor_parallel_size=self.settings.tensor_parallel_size,
-            gpu_memory_utilization=self.settings.gpu_memory_utilization,
-            trust_remote_code=True,
-            task="generate",
-            enable_prefix_caching=True,
-            enforce_eager=True,
-        )
-        tokenizer = AutoTokenizer.from_pretrained(
+    def _create_llm_instance(self, task: str, **kwargs) -> LLM:
+        """Create a VLLM instance with common settings."""
+        common_params = {
+            "model": self.vllm_model_path,
+            "dtype": self.settings.dtype,
+            "quantization": self.settings.quantization if self.settings.quantization != "None" else None,
+            "kv_cache_dtype": self.settings.kv_cache_dtype,
+            "max_model_len": self.settings.max_model_len,
+            "tensor_parallel_size": self.settings.tensor_parallel_size,
+            "gpu_memory_utilization": self.settings.gpu_memory_utilization,
+            "trust_remote_code": True,
+            "enable_prefix_caching": True,
+            "enforce_eager": True,
+        }
+        common_params.update(kwargs)
+        return LLM(**common_params)
+
+    def _create_tokenizer(self) -> Any:
+        """Create a tokenizer instance."""
+        return AutoTokenizer.from_pretrained(
             self.vllm_model_path,
             use_fast=True,
             trust_remote_code=True,
         )
-        params = SamplingParams(
+
+    def _create_sampling_params(self) -> SamplingParams:
+        """Create sampling parameters for generation tasks."""
+        return SamplingParams(
             temperature=self.settings.temperature,
             max_tokens=self.settings.max_tokens,
             repetition_penalty=self.settings.repetition_penalty,
             stop=["}"],
             include_stop_str_in_output=True,
         )
+
+    def get_llm(self) -> Tuple[Optional[LLM], Optional[Any], Optional[Any]]:
+        """Get LLM instance, parameters, and tokenizer based on mission type."""
+        if self.mission == TagMission.LANGUAGE:
+            return None, None, None
+        
+        if self.mission == TagMission.REWARD:
+            self.logger.info(f"Loading reward model from {self.settings.vllm_model_path}")
+            llm = self._create_llm_instance(
+                task="classify",
+                override_pooler_config={"softmax": False}
+            )
+            tokenizer = AutoTokenizer.from_pretrained(self.settings.vllm_model_path)
+            return llm, None, tokenizer
+        
+        if self.mission == TagMission.SAFETY:
+            self.logger.info("Loading vllm model for SAFETY task...")
+            llm = self._create_llm_instance(task="generate")
+            tokenizer = self._create_tokenizer()
+            params = self._create_sampling_params()
+            return llm, params, tokenizer
+        
+        if self.mission == TagMission.EMBEDDING:
+            self.logger.info("Loading vllm model for EMBEDDING task...")
+            llm = self._create_llm_instance(task="embedding")
+            tokenizer = self._create_tokenizer()
+            params = PoolingParams(dimensions=self.dimension)
+            return llm, params, tokenizer
+        
+        # Default case for other missions
+        self.logger.info(f"Loading vllm model for {self.mission} task...")
+        llm = self._create_llm_instance(task="generate")
+        tokenizer = self._create_tokenizer()
+        params = self._create_sampling_params()
         return llm, params, tokenizer
 
     def process_batch(
@@ -264,9 +227,19 @@ class UnifiedTaggerVLLM(BaseUnifiedTagger):
                 self.logger.debug(
                     f"Successfully processed reward for index {idx}: {score_int}"
                 )
+            except (ValueError, KeyError, TypeError) as e:
+                self.logger.error(
+                    f"Data processing error for index {idx}: {str(e)}"
+                )
+                dataset[idx]["instruct_reward"] = None
+            except RuntimeError as e:
+                self.logger.error(
+                    f"Model runtime error for index {idx}: {str(e)}"
+                )
+                dataset[idx]["instruct_reward"] = None
             except Exception as e:
                 self.logger.error(
-                    f"Failed to process item: {dataset[idx]} with error: {str(e)}"
+                    f"Unexpected error processing item at index {idx}: {str(e)}"
                 )
                 dataset[idx]["instruct_reward"] = None
 
@@ -330,6 +303,29 @@ class UnifiedTaggerVLLM(BaseUnifiedTagger):
             postprocess_fn=postprocess_fn,
         )
 
+    @contextmanager
+    def _llm_context(self, llm_instance: Optional[LLM] = None):
+        """Context manager for LLM instances with automatic cleanup."""
+        if llm_instance is not None:
+            self._llm_instances.append(llm_instance)
+        try:
+            yield llm_instance
+        finally:
+            if llm_instance is not None:
+                release_gpu_memory(llm_instance)
+                if llm_instance in self._llm_instances:
+                    self._llm_instances.remove(llm_instance)
+
+    def cleanup(self) -> None:
+        """Clean up all LLM instances and release GPU memory."""
+        for llm_instance in self._llm_instances[:]:  # Copy list to avoid modification during iteration
+            release_gpu_memory(llm_instance)
+        self._llm_instances.clear()
+
+    def __del__(self) -> None:
+        """Ensure cleanup on object destruction."""
+        self.cleanup()
+
     @staticmethod
     def get_settings() -> TaggerSettingsVLLM:
         return TaggerSettingsVLLM()
@@ -338,4 +334,7 @@ class UnifiedTaggerVLLM(BaseUnifiedTagger):
 if __name__ == "__main__":
     settings = TaggerSettingsVLLM()
     tagger = UnifiedTaggerVLLM(settings)
-    tagger.generate_and_update()
+    try:
+        tagger.generate_and_update()
+    finally:
+        tagger.cleanup()

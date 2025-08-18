@@ -12,13 +12,37 @@ from datatagger.utils.logger import setup_logger
 
 
 class BaseUnifiedTagger:
+    @staticmethod
+    def _validate_settings(settings: BaseTaggerSettings) -> None:
+        """Validate settings before initialization."""
+        if not isinstance(settings, BaseTaggerSettings):
+            raise TypeError("settings must be an instance of BaseTaggerSettings")
+        
+        if settings.batch_size <= 0:
+            raise ValueError("batch_size must be positive")
+        
+        if settings.checkpoint_every <= 0:
+            raise ValueError("checkpoint_every must be positive")
+        
+        if settings.max_tokens <= 0:
+            raise ValueError("max_tokens must be positive")
+        
+        if not (0.0 <= settings.temperature <= 2.0):
+            raise ValueError("temperature must be between 0.0 and 2.0")
+        
+        if settings.dimension <= 0:
+            raise ValueError("dimension must be positive")
+        
+        if settings.input_file and not os.path.exists(settings.input_file):
+            raise FileNotFoundError(f"Input file not found: {settings.input_file}")
+
     def __init__(self, settings: BaseTaggerSettings, is_api: bool = False) -> None:
+        self._validate_settings(settings)
         self.settings = settings
         self.mission = settings.tag_mission
         if is_api:
-            assert self.mission not in [TagMission.SAFETY, TagMission.REWARD], (
-                "API mode does not support safety and reward tasks"
-            )
+            if self.mission in [TagMission.SAFETY, TagMission.REWARD]:
+                raise ValueError("API mode does not support safety and reward tasks")
         self.mission_processor = TagMissionProcessor(self.mission, settings)
         self.tag_mission = self.mission_processor.get_name()
         self.batch_size = settings.batch_size
@@ -147,8 +171,14 @@ class BaseUnifiedTagger:
                     logger.debug(
                         f"Successfully detected language for index {idx}: {detected_language}"
                     )
+                except (ValueError, TypeError) as e:
+                    logger.error(f"Language detection data error for index {idx}: {str(e)}")
+                    item["language"] = None
+                except RuntimeError as e:
+                    logger.error(f"Language detection runtime error for index {idx}: {str(e)}")
+                    item["language"] = None
                 except Exception as e:
-                    logger.error(f"Failed to detect language for index {idx}: {str(e)}")
+                    logger.error(f"Unexpected language detection error for index {idx}: {str(e)}")
                     item["language"] = None
             else:
                 logger.debug(
@@ -211,8 +241,16 @@ class BaseUnifiedTagger:
 
             checkpoint_manager.cleanup()
             logger.info("Processing completed. Checkpoint cleaned up.")
+        except (MemoryError, RuntimeError) as e:
+            logger.error(f"Critical system error during processing: {str(e)}")
+            checkpoint_manager.save(dataset, end_idx)
+            raise
+        except (ValueError, KeyError) as e:
+            logger.error(f"Data processing error during processing: {str(e)}")
+            checkpoint_manager.save(dataset, end_idx)
+            raise
         except Exception as e:
-            logger.error(f"Error during processing: {str(e)}")
+            logger.error(f"Unexpected error during processing: {str(e)}")
             checkpoint_manager.save(dataset, end_idx)
             raise
 
@@ -271,9 +309,15 @@ class BaseUnifiedTagger:
             min_similar_instruction,
         )
 
-    def update_similarity_fields(self, dataset, backend=None, field=None):
-        # backend: 'milvus' 或 'faiss'，自动判断
-        # field: 'prompt' 或 'output'，默认只处理 prompt
+    def update_similarity_fields(self, dataset: List[Dict[str, Any]], backend: Optional[str] = None, field: Optional[str] = None) -> None:
+        """
+        Update similarity fields for dataset items.
+        
+        Args:
+            dataset: List of data items to process
+            backend: 'milvus' or 'faiss', auto-detect if None
+            field: 'prompt' or 'output', defaults to prompt field
+        """
         if backend is None:
             backend = (
                 "milvus" if getattr(self, "milvus_store_embeddings", False) else "faiss"

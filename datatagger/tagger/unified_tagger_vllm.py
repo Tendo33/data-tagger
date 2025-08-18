@@ -1,13 +1,14 @@
 from contextlib import contextmanager
 from typing import Any, Dict, List, Optional, Tuple
 
+from lingua import LanguageDetectorBuilder
+from transformers import AutoTokenizer
+from vllm import LLM, PoolingParams, SamplingParams
+
 from datatagger.settings.base_tagger_setting import TagMission
 from datatagger.settings.tagger_settings_vllm import TaggerSettingsVLLM
 from datatagger.tagger.base_tagger import BaseUnifiedTagger
 from datatagger.utils.file_utils import load_dataset_from_file, release_gpu_memory
-from lingua import LanguageDetectorBuilder
-from transformers import AutoTokenizer
-from vllm import LLM, PoolingParams, SamplingParams
 
 
 class UnifiedTaggerVLLM(BaseUnifiedTagger):
@@ -26,7 +27,6 @@ class UnifiedTaggerVLLM(BaseUnifiedTagger):
         if self.mission == TagMission.LANGUAGE:
             self.logger.info("Building language detector from all languages")
             self.detector = LanguageDetectorBuilder.from_all_languages().build()
-            self.logger.info("Language detector built successfully")
 
         if settings.input_file:
             _, self.checkpoint_data_file, self.checkpoint_state_file = (

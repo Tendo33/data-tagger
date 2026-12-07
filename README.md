@@ -23,10 +23,6 @@
 
 <sub><strong>English</strong> &nbsp;/&nbsp; <a href="README_CN.md">简体中文</a></sub>
 
-<br />
-
-<img src="docs/assets/showcase.webp" alt="data-tagger CLI Showcase" width="100%" />
-
 </div>
 
 ## Highlights

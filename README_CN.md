@@ -23,10 +23,6 @@
 
 <sub><a href="README.md">English</a> &nbsp;/&nbsp; <strong>简体中文</strong></sub>
 
-<br />
-
-<img src="docs/assets/showcase.webp" alt="data-tagger 终端运行展示" width="100%" />
-
 </div>
 
 ## 核心亮点

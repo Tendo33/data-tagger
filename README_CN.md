@@ -1,68 +1,47 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg">
-  <img alt="data-tagger" src="docs/assets/hero-light.svg" width="100%">
-</picture>
+<img src="docs/assets/hero.webp" alt="data-tagger" width="100%" />
 
-<br/>
+<br />
 
-<p><strong>面向 SFT 语料的多任务批量数据标注与格式化工具，支持本地 vLLM 推理与 OpenAI 兼容远程 API。</strong></p>
+<h3>面向 SFT 语料的多任务批量标注、向量入库与 Schema 格式化流水线，支持本地 vLLM 与 OpenAI 兼容 API。</h3>
 
 <p>
-  <a href="pyproject.toml"><img src="https://img.shields.io/badge/version-v0.1.0-3B82F6?style=flat-square&labelColor=18181B" alt="Version v0.1.0" /></a>
-  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.11%2B-27272A?style=flat-square&labelColor=18181B&logo=python&logoColor=E4E4E7" alt="Python 3.11+" /></a>
-  <a href="datatagger/tagger/"><img src="https://img.shields.io/badge/inference-vLLM%20%C2%B7%20API-27272A?style=flat-square&labelColor=18181B" alt="vLLM and OpenAI-compatible API" /></a>
-  <a href="datatagger/utils/"><img src="https://img.shields.io/badge/vectors-Faiss%20%C2%B7%20Milvus-27272A?style=flat-square&labelColor=18181B" alt="Faiss and Milvus" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3F3F46?style=flat-square&labelColor=18181B" alt="MIT License" /></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/version-v0.1.0-3B82F6?style=flat&labelColor=0D1117" alt="Version v0.1.0" /></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.11%2B-1F2937?style=flat&labelColor=0D1117&logo=python&logoColor=E5E7EB" alt="Python 3.11+" /></a>
+  <a href="datatagger/tagger/"><img src="https://img.shields.io/badge/inference-vLLM%20%C2%B7%20OpenAI%20API-1F2937?style=flat&labelColor=0D1117" alt="vLLM and OpenAI-compatible API" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1F2937?style=flat&labelColor=0D1117" alt="MIT License" /></a>
 </p>
 
 <p>
-  <a href="#快速开始">快速开始</a> &nbsp;&middot;&nbsp;
-  <a href="#核心能力">核心能力</a> &nbsp;&middot;&nbsp;
-  <a href="#支持的标注任务">标注任务</a> &nbsp;&middot;&nbsp;
-  <a href="#架构与数据流">架构</a> &nbsp;&middot;&nbsp;
+  <a href="#快速开始">快速开始</a> &nbsp;·&nbsp;
+  <a href="#核心亮点">核心亮点</a> &nbsp;·&nbsp;
+  <a href="#支持的标注任务">标注任务</a> &nbsp;·&nbsp;
+  <a href="#架构与数据流">架构</a> &nbsp;·&nbsp;
   <a href="#详细参考">详细参考</a>
 </p>
 
-<sub><a href="README.md">English</a> &nbsp;·&nbsp; <strong>简体中文</strong></sub>
+<sub><a href="README.md">English</a> &nbsp;/&nbsp; <strong>简体中文</strong></sub>
+
+<br />
+
+<img src="docs/assets/showcase.webp" alt="data-tagger 终端运行展示" width="100%" />
 
 </div>
 
-<br/>
+## 核心亮点
 
-## 核心能力
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>01 · 七类内置标注任务</h3>
-      内置 <code>QUALITY</code>、<code>DIFFICULTY</code>、<code>CLASSIFICATION</code>、<code>SAFETY</code>、<code>REWARD</code>、<code>LANGUAGE</code> 与 <code>EMBEDDING</code> 七项任务，统一管理 Prompt 模板，并结合 <code>json-repair</code> 自动修复与解析结构化输出。
-    </td>
-    <td width="50%" valign="top">
-      <h3>02 · 双推理后端支持</h3>
-      既支持本地 GPU 批量推理（<code>unified_tagger_vllm</code>，涵盖张量并行、量化、分类与向量模式），也支持多线程并发调用任意 OpenAI 兼容远程接口（<code>unified_tagger_api</code>）。
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>03 · 断点续跑与分批处理</h3>
-      按 <code>--checkpoint_every</code> 周期持久化检查点数据与 JSON 状态文件，任务中断后重启可自动从断点续跑，全部完成后自动清理临时检查点文件。
-    </td>
-    <td width="50%" valign="top">
-      <h3>04 · 向量存储与 Schema 格式化</h3>
-      可将生成的稠密向量直接写入本地 <code>Faiss</code> 索引或分布式 <code>Milvus</code> 集合，并通过 <code>UnifiedDataFormatter</code> 对标注结果进行字段校验、分数规整与 JSON/JSONL 标准化输出。
-    </td>
-  </tr>
-</table>
+- **七类内置标注任务** — 覆盖 `QUALITY`、`DIFFICULTY`、`CLASSIFICATION`、`SAFETY`、`REWARD`、`LANGUAGE` 与 `EMBEDDING`，统一管理 Prompt 模板，并结合 `json-repair` 自动修复与解析结构化输出。
+- **双推理后端支持** — 既支持本地 GPU 批量推理（`unified_tagger_vllm`，涵盖张量并行、量化、分类与向量模式），也支持多线程并发调用任意 OpenAI 兼容远程接口（`unified_tagger_api`）。
+- **断点续跑与分批执行** — 按 `--checkpoint_every` 周期持久化检查点数据与 JSON 状态文件，任务中断后重启自动从断点续跑，全部完成后自动清理临时检查点。
+- **向量入库与 Schema 格式化** — 可将稠密向量直接写入本地 `Faiss` 索引或分布式 `Milvus` 集合，并通过 `UnifiedDataFormatter` 完成字段校验、分数规整与 JSON/JSONL 标准化输出。
 
 ## 支持的标注任务
 
 所有 7 类任务定义于 `TagMission`（`datatagger/settings/base_tagger_setting.py`），由 `TagMissionProcessor`（`datatagger/tagger/tag_missions.py`）执行解析：
 
 | 任务 | 支持模式 | 说明 | 输出字段 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `QUALITY` | vLLM、API | 评估提问与回答质量并给出评分依据 | `input_quality`、`response_quality`、`input_quality_explanation`、`response_quality_explanation` |
 | `DIFFICULTY` | vLLM、API | 提取用户意图、所需知识背景与难度评分 | `intent`、`knowledge`、`difficulty` |
 | `CLASSIFICATION` | vLLM、API | 归类至 13 个任务主类与次级标签 | `task_category`、`other_task_category` |
@@ -161,7 +140,7 @@ python -m datatagger.formatter.data_formatter \
 ## 架构与数据流
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#18181B', 'primaryTextColor': '#F4F4F5', 'primaryBorderColor': '#3F3F46', 'lineColor': '#71717A', 'secondaryColor': '#27272A', 'tertiaryColor': '#09090B', 'fontFamily': 'ui-sans-serif, system-ui, sans-serif'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#111827', 'primaryTextColor': '#F9FAFB', 'primaryBorderColor': '#374151', 'lineColor': '#6B7280', 'secondaryColor': '#1F2937', 'tertiaryColor': '#0D1117', 'fontFamily': 'ui-sans-serif, system-ui, sans-serif'}}}%%
 flowchart LR
     A["输入语料 (.json / .jsonl)"] --> B["BaseUnifiedTagger (批处理与检查点)"]
     B --> C["UnifiedTaggerVLLM (本地 GPU)"]
@@ -175,13 +154,23 @@ flowchart LR
     E --> H
     H --> I["标准化 SFT 数据集 (.json / .jsonl)"]
 
-    classDef surface fill:#18181B,stroke:#3F3F46,color:#F4F4F5,stroke-width:1.2px
+    classDef surface fill:#111827,stroke:#374151,color:#F9FAFB,stroke-width:1.2px
     classDef accent fill:#3B82F6,stroke:#3B82F6,color:#FFFFFF,stroke-width:1.2px
     class A,C,D,E,F,G,H,I surface
     class B accent
 ```
 
 ## 详细参考
+
+### 内置示例脚本
+
+| 分类 | 脚本 |
+| --- | --- |
+| vLLM 单任务示例 | [`examples/vllm/quality_example.sh`](examples/vllm/quality_example.sh)、[`difficulty_example.sh`](examples/vllm/difficulty_example.sh)、[`classification_example.sh`](examples/vllm/classification_example.sh)、[`safety_example.sh`](examples/vllm/safety_example.sh)、[`reward_example.sh`](examples/vllm/reward_example.sh)、[`language_example.sh`](examples/vllm/language_example.sh)、[`embedding_example.sh`](examples/vllm/embedding_example.sh) |
+| vLLM 全流程串联 | [`examples/vllm/run_all_taggers_vllm.sh`](examples/vllm/run_all_taggers_vllm.sh) |
+| API 单任务示例 | [`examples/api/quality_example.sh`](examples/api/quality_example.sh)、[`difficulty_example.sh`](examples/api/difficulty_example.sh)、[`classification_example.sh`](examples/api/classification_example.sh)、[`language_example.sh`](examples/api/language_example.sh)、[`embedding_example.sh`](examples/api/embedding_example.sh) |
+| API 全流程串联 | [`examples/api/run_all_taggers_api.sh`](examples/api/run_all_taggers_api.sh) |
+| 数据格式化 | [`examples/run_formatter.sh`](examples/run_formatter.sh) |
 
 <details>
 <summary><strong>完整 CLI 参数说明（与 Pydantic Settings 源码一致）</strong></summary>
@@ -191,7 +180,7 @@ flowchart LR
 **通用标注参数（`BaseTaggerSettings`）**
 
 | 参数 | 默认值 | 说明 |
-|---|---|---|
+| --- | --- | --- |
 | `--tag_mission` | `QUALITY`（必填） | `QUALITY`、`DIFFICULTY`、`CLASSIFICATION`、`SAFETY`、`LANGUAGE`、`REWARD`、`EMBEDDING` |
 | `--input_file` | `None`（必填） | 输入 `.json` 或 `.jsonl` 数据路径 |
 | `--output_file` | `None` | 输出路径；未指定时默认生成 `{input_base}_{mission}.jsonl` |
@@ -215,7 +204,7 @@ flowchart LR
 **vLLM 专属参数（`TaggerSettingsVLLM`）**
 
 | 参数 | 默认值 | 说明 |
-|---|---|---|
+| --- | --- | --- |
 | `--vllm_model_path` | `meta-llama/Meta-Llama-3-8B-Instruct` | 本地模型目录或 Hugging Face 模型 ID |
 | `--device` | `0` | 使用的 CUDA 设备编号 |
 | `--tensor_parallel_size` | `1` | 张量并行 GPU 数量 |
@@ -228,7 +217,7 @@ flowchart LR
 **API 专属参数（`TaggerSettingsAPI`）**
 
 | 参数 | 默认值 | 说明 |
-|---|---|---|
+| --- | --- | --- |
 | `--api_model_name` | `Meta-Llama-3-8B-Instruct` | 远程接口模型名称 |
 | `--api_url` | `""` | 服务根地址（自动拼接 `/v1/chat/completions` 或 `/v1/embeddings`） |
 | `--api_key` | `""` | Bearer API Key |
@@ -236,7 +225,7 @@ flowchart LR
 **格式化工具参数（`BaseFormatterSettings`）**
 
 | 参数 | 默认值 | 说明 |
-|---|---|---|
+| --- | --- | --- |
 | `--input_file` | *（必填）* | 输入 `.json`、`.jsonl` 或 `/dev/stdin` |
 | `--output_file` | *（必填）* | 输出路径（按 `.json` / `.jsonl` 后缀自动识别格式） |
 | `--batch_size` | `1000` | 流式写入批大小 |
@@ -246,7 +235,9 @@ flowchart LR
 </details>
 
 <details>
-<summary><strong>环境变量与示例脚本索引</strong></summary>
+<summary><strong>环境变量、项目结构与常见问题排查</strong></summary>
+
+**环境变量（`.env`）**
 
 `examples/` 下的脚本从 `.env` 读取以下变量（模板见 [`.env.example`](.env.example)）：
 
@@ -269,21 +260,6 @@ SAFETY_MODEL_PATH=''
 INPUT_FILE=''
 OUTPUT_DIR=''
 ```
-
-**内置示例脚本**
-
-| 分类 | 脚本 |
-|---|---|
-| vLLM 单任务示例 | [`examples/vllm/quality_example.sh`](examples/vllm/quality_example.sh)、[`difficulty_example.sh`](examples/vllm/difficulty_example.sh)、[`classification_example.sh`](examples/vllm/classification_example.sh)、[`safety_example.sh`](examples/vllm/safety_example.sh)、[`reward_example.sh`](examples/vllm/reward_example.sh)、[`language_example.sh`](examples/vllm/language_example.sh)、[`embedding_example.sh`](examples/vllm/embedding_example.sh) |
-| vLLM 全流程串联 | [`examples/vllm/run_all_taggers_vllm.sh`](examples/vllm/run_all_taggers_vllm.sh) |
-| API 单任务示例 | [`examples/api/quality_example.sh`](examples/api/quality_example.sh)、[`difficulty_example.sh`](examples/api/difficulty_example.sh)、[`classification_example.sh`](examples/api/classification_example.sh)、[`language_example.sh`](examples/api/language_example.sh)、[`embedding_example.sh`](examples/api/embedding_example.sh) |
-| API 全流程串联 | [`examples/api/run_all_taggers_api.sh`](examples/api/run_all_taggers_api.sh) |
-| 数据格式化 | [`examples/run_formatter.sh`](examples/run_formatter.sh) |
-
-</details>
-
-<details>
-<summary><strong>项目结构与常见问题排查</strong></summary>
 
 **项目结构**
 

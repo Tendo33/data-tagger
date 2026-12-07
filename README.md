@@ -1,68 +1,47 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg">
-  <img alt="data-tagger" src="docs/assets/hero-light.svg" width="100%">
-</picture>
+<img src="docs/assets/hero.webp" alt="data-tagger" width="100%" />
 
-<br/>
+<br />
 
-<p><strong>Multi-task batch dataset tagging and formatting pipeline for SFT corpora via local vLLM or OpenAI-compatible APIs.</strong></p>
+<h3>Batch multi-task dataset tagging, vector indexing, and SFT schema formatting powered by local vLLM or OpenAI-compatible APIs.</h3>
 
 <p>
-  <a href="pyproject.toml"><img src="https://img.shields.io/badge/version-v0.1.0-3B82F6?style=flat-square&labelColor=18181B" alt="Version v0.1.0" /></a>
-  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.11%2B-27272A?style=flat-square&labelColor=18181B&logo=python&logoColor=E4E4E7" alt="Python 3.11+" /></a>
-  <a href="datatagger/tagger/"><img src="https://img.shields.io/badge/inference-vLLM%20%C2%B7%20API-27272A?style=flat-square&labelColor=18181B" alt="vLLM and OpenAI-compatible API" /></a>
-  <a href="datatagger/utils/"><img src="https://img.shields.io/badge/vectors-Faiss%20%C2%B7%20Milvus-27272A?style=flat-square&labelColor=18181B" alt="Faiss and Milvus" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3F3F46?style=flat-square&labelColor=18181B" alt="MIT License" /></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/version-v0.1.0-3B82F6?style=flat&labelColor=0D1117" alt="Version v0.1.0" /></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.11%2B-1F2937?style=flat&labelColor=0D1117&logo=python&logoColor=E5E7EB" alt="Python 3.11+" /></a>
+  <a href="datatagger/tagger/"><img src="https://img.shields.io/badge/inference-vLLM%20%C2%B7%20OpenAI%20API-1F2937?style=flat&labelColor=0D1117" alt="vLLM and OpenAI-compatible API" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1F2937?style=flat&labelColor=0D1117" alt="MIT License" /></a>
 </p>
 
 <p>
-  <a href="#quick-start">Quick Start</a> &nbsp;&middot;&nbsp;
-  <a href="#capabilities">Capabilities</a> &nbsp;&middot;&nbsp;
-  <a href="#supported-missions">Missions</a> &nbsp;&middot;&nbsp;
-  <a href="#architecture">Architecture</a> &nbsp;&middot;&nbsp;
+  <a href="#quick-start">Quick Start</a> &nbsp;·&nbsp;
+  <a href="#highlights">Highlights</a> &nbsp;·&nbsp;
+  <a href="#supported-missions">Missions</a> &nbsp;·&nbsp;
+  <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
   <a href="#reference">Reference</a>
 </p>
 
-<sub><strong>English</strong> &nbsp;·&nbsp; <a href="README_CN.md">简体中文</a></sub>
+<sub><strong>English</strong> &nbsp;/&nbsp; <a href="README_CN.md">简体中文</a></sub>
+
+<br />
+
+<img src="docs/assets/showcase.webp" alt="data-tagger CLI Showcase" width="100%" />
 
 </div>
 
-<br/>
+## Highlights
 
-## Capabilities
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>01 · Seven Built-in Tag Missions</h3>
-      Covers <code>QUALITY</code>, <code>DIFFICULTY</code>, <code>CLASSIFICATION</code>, <code>SAFETY</code>, <code>REWARD</code>, <code>LANGUAGE</code>, and <code>EMBEDDING</code> with structured prompts and automatic <code>json-repair</code> response parsing.
-    </td>
-    <td width="50%" valign="top">
-      <h3>02 · Dual Inference Backends</h3>
-      Run local GPU batch inference with <code>vLLM</code> (<code>unified_tagger_vllm</code>, supporting tensor parallelism, quantization, classify, and embedding modes) or concurrent HTTP requests against any OpenAI-compatible endpoint (<code>unified_tagger_api</code>).
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>03 · Checkpointed Batch Pipeline</h3>
-      Persists incremental checkpoints and JSON state files every <code>--checkpoint_every</code> records, automatically resuming interrupted runs on restart and cleaning up checkpoint artifacts upon completion.
-    </td>
-    <td width="50%" valign="top">
-      <h3>04 · Vector Storage &amp; Schema Formatting</h3>
-      Writes dense prompt embeddings directly into local <code>Faiss</code> indexes or distributed <code>Milvus</code> collections, and standardizes tagged JSON/JSONL corpora into validated SFT schemas via <code>UnifiedDataFormatter</code>.
-    </td>
-  </tr>
-</table>
+- **Seven built-in tagging missions** — Covers `QUALITY`, `DIFFICULTY`, `CLASSIFICATION`, `SAFETY`, `REWARD`, `LANGUAGE`, and `EMBEDDING` with structured prompt templates and automatic `json-repair` response parsing.
+- **Dual inference backends** — Runs local GPU batch inference through `vLLM` (`unified_tagger_vllm`, supporting tensor parallelism, quantization, classify, and embedding modes) or concurrent HTTP requests against any OpenAI-compatible endpoint (`unified_tagger_api`).
+- **Checkpointed batch execution** — Persists incremental checkpoints and JSON state every `--checkpoint_every` records, resuming interrupted runs automatically on restart and cleaning up temporary artifacts on completion.
+- **Vector indexing & SFT schema formatting** — Inserts dense embeddings directly into local `Faiss` indexes or distributed `Milvus` collections, and normalizes tagged JSON/JSONL corpora into validated SFT schemas via `UnifiedDataFormatter`.
 
 ## Supported Missions
 
 All 7 missions are defined in `TagMission` (`datatagger/settings/base_tagger_setting.py`) and processed by `TagMissionProcessor` (`datatagger/tagger/tag_missions.py`):
 
 | Mission | Mode Support | Description | Output Fields |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `QUALITY` | vLLM, API | Evaluates prompt and response quality with explanations | `input_quality`, `response_quality`, `input_quality_explanation`, `response_quality_explanation` |
 | `DIFFICULTY` | vLLM, API | Infers user intent, required knowledge, and difficulty rating | `intent`, `knowledge`, `difficulty` |
 | `CLASSIFICATION` | vLLM, API | Classifies prompts across 13 task categories + secondary tags | `task_category`, `other_task_category` |
@@ -131,7 +110,7 @@ Or run the multi-mission API script (`QUALITY`, `DIFFICULTY`, `CLASSIFICATION`, 
 bash examples/api/run_all_taggers_api.sh
 ```
 
-### 4. Embedding Storage &amp; Data Formatting
+### 4. Embedding Storage & Data Formatting
 
 Store embeddings in local Faiss:
 
@@ -161,7 +140,7 @@ python -m datatagger.formatter.data_formatter \
 ## Architecture
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#18181B', 'primaryTextColor': '#F4F4F5', 'primaryBorderColor': '#3F3F46', 'lineColor': '#71717A', 'secondaryColor': '#27272A', 'tertiaryColor': '#09090B', 'fontFamily': 'ui-sans-serif, system-ui, sans-serif'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#111827', 'primaryTextColor': '#F9FAFB', 'primaryBorderColor': '#374151', 'lineColor': '#6B7280', 'secondaryColor': '#1F2937', 'tertiaryColor': '#0D1117', 'fontFamily': 'ui-sans-serif, system-ui, sans-serif'}}}%%
 flowchart LR
     A["Input Corpus (.json / .jsonl)"] --> B["BaseUnifiedTagger (Batch + Checkpoints)"]
     B --> C["UnifiedTaggerVLLM (Local GPU)"]
@@ -175,13 +154,23 @@ flowchart LR
     E --> H
     H --> I["Standardized SFT Dataset (.json / .jsonl)"]
 
-    classDef surface fill:#18181B,stroke:#3F3F46,color:#F4F4F5,stroke-width:1.2px
+    classDef surface fill:#111827,stroke:#374151,color:#F9FAFB,stroke-width:1.2px
     classDef accent fill:#3B82F6,stroke:#3B82F6,color:#FFFFFF,stroke-width:1.2px
     class A,C,D,E,F,G,H,I surface
     class B accent
 ```
 
 ## Reference
+
+### Included Example Scripts
+
+| Category | Scripts |
+| --- | --- |
+| vLLM Single Tasks | [`examples/vllm/quality_example.sh`](examples/vllm/quality_example.sh), [`difficulty_example.sh`](examples/vllm/difficulty_example.sh), [`classification_example.sh`](examples/vllm/classification_example.sh), [`safety_example.sh`](examples/vllm/safety_example.sh), [`reward_example.sh`](examples/vllm/reward_example.sh), [`language_example.sh`](examples/vllm/language_example.sh), [`embedding_example.sh`](examples/vllm/embedding_example.sh) |
+| vLLM Full Pipeline | [`examples/vllm/run_all_taggers_vllm.sh`](examples/vllm/run_all_taggers_vllm.sh) |
+| API Single Tasks | [`examples/api/quality_example.sh`](examples/api/quality_example.sh), [`difficulty_example.sh`](examples/api/difficulty_example.sh), [`classification_example.sh`](examples/api/classification_example.sh), [`language_example.sh`](examples/api/language_example.sh), [`embedding_example.sh`](examples/api/embedding_example.sh) |
+| API Full Pipeline | [`examples/api/run_all_taggers_api.sh`](examples/api/run_all_taggers_api.sh) |
+| Data Formatter | [`examples/run_formatter.sh`](examples/run_formatter.sh) |
 
 <details>
 <summary><strong>CLI Parameters Reference (Verified from Pydantic Settings)</strong></summary>
@@ -191,7 +180,7 @@ Settings are parsed via `pydantic-settings` (`cli_parse_args=True`), so every fi
 **Shared Tagger Options (`BaseTaggerSettings`)**
 
 | Flag | Default | Description |
-|---|---|---|
+| --- | --- | --- |
 | `--tag_mission` | `QUALITY` (required) | `QUALITY`, `DIFFICULTY`, `CLASSIFICATION`, `SAFETY`, `LANGUAGE`, `REWARD`, `EMBEDDING` |
 | `--input_file` | `None` (required) | Input `.json` or `.jsonl` dataset path |
 | `--output_file` | `None` | Output path; defaults to `{input_base}_{mission}.jsonl` |
@@ -215,7 +204,7 @@ Settings are parsed via `pydantic-settings` (`cli_parse_args=True`), so every fi
 **vLLM-Specific Options (`TaggerSettingsVLLM`)**
 
 | Flag | Default | Description |
-|---|---|---|
+| --- | --- | --- |
 | `--vllm_model_path` | `meta-llama/Meta-Llama-3-8B-Instruct` | Local model directory or Hugging Face repo ID |
 | `--device` | `0` | CUDA device index |
 | `--tensor_parallel_size` | `1` | Tensor parallel GPU count |
@@ -228,7 +217,7 @@ Settings are parsed via `pydantic-settings` (`cli_parse_args=True`), so every fi
 **API-Specific Options (`TaggerSettingsAPI`)**
 
 | Flag | Default | Description |
-|---|---|---|
+| --- | --- | --- |
 | `--api_model_name` | `Meta-Llama-3-8B-Instruct` | Remote model identifier |
 | `--api_url` | `""` | Base URL (automatically appends `/v1/chat/completions` or `/v1/embeddings`) |
 | `--api_key` | `""` | Bearer API key |
@@ -236,7 +225,7 @@ Settings are parsed via `pydantic-settings` (`cli_parse_args=True`), so every fi
 **Formatter Options (`BaseFormatterSettings`)**
 
 | Flag | Default | Description |
-|---|---|---|
+| --- | --- | --- |
 | `--input_file` | *(required)* | Input `.json`, `.jsonl`, or `/dev/stdin` |
 | `--output_file` | *(required)* | Output path (`.json` or `.jsonl` inferred from suffix) |
 | `--batch_size` | `1000` | Streaming write batch size |
@@ -246,7 +235,9 @@ Settings are parsed via `pydantic-settings` (`cli_parse_args=True`), so every fi
 </details>
 
 <details>
-<summary><strong>Environment Variables &amp; Example Scripts</strong></summary>
+<summary><strong>Environment Variables, Project Layout &amp; Troubleshooting</strong></summary>
+
+**Environment Variables (`.env`)**
 
 Variables read by the shell scripts in `examples/` (template in [`.env.example`](.env.example)):
 
@@ -269,21 +260,6 @@ SAFETY_MODEL_PATH=''
 INPUT_FILE=''
 OUTPUT_DIR=''
 ```
-
-**Included Example Scripts**
-
-| Category | Scripts |
-|---|---|
-| vLLM Single Tasks | [`examples/vllm/quality_example.sh`](examples/vllm/quality_example.sh), [`difficulty_example.sh`](examples/vllm/difficulty_example.sh), [`classification_example.sh`](examples/vllm/classification_example.sh), [`safety_example.sh`](examples/vllm/safety_example.sh), [`reward_example.sh`](examples/vllm/reward_example.sh), [`language_example.sh`](examples/vllm/language_example.sh), [`embedding_example.sh`](examples/vllm/embedding_example.sh) |
-| vLLM Full Pipeline | [`examples/vllm/run_all_taggers_vllm.sh`](examples/vllm/run_all_taggers_vllm.sh) |
-| API Single Tasks | [`examples/api/quality_example.sh`](examples/api/quality_example.sh), [`difficulty_example.sh`](examples/api/difficulty_example.sh), [`classification_example.sh`](examples/api/classification_example.sh), [`language_example.sh`](examples/api/language_example.sh), [`embedding_example.sh`](examples/api/embedding_example.sh) |
-| API Full Pipeline | [`examples/api/run_all_taggers_api.sh`](examples/api/run_all_taggers_api.sh) |
-| Data Formatter | [`examples/run_formatter.sh`](examples/run_formatter.sh) |
-
-</details>
-
-<details>
-<summary><strong>Project Layout &amp; Troubleshooting</strong></summary>
 
 **Project Layout**
 

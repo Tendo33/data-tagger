@@ -64,8 +64,7 @@ python -m datatagger.tagger.unified_tagger_api \
 # Clean and format data
 python -m datatagger.formatter.data_formatter \
   --input_file raw_data.json \
-  --output_file formatted_data.jsonl \
-  --save_as jsonl
+  --output_file formatted_data.jsonl
 ```
 
 ### Testing and Development
@@ -127,7 +126,8 @@ bash examples/api/run_all_taggers_api.sh
 
 ### Configuration Management
 - Uses `pydantic-settings` for configuration classes
-- Environment variables via `.env` file
+- Environment variables named after the settings fields (e.g. `API_KEY`, `MILVUS_HOST`)
+- `.env` is only read by the shell scripts in `examples/`; its template is `.env.example`
 - Command-line arguments override configuration files
 - Automatic output file naming based on mission type
 
@@ -181,7 +181,7 @@ bash examples/api/run_all_taggers_api.sh
 
 ## Configuration Files
 
-### Environment Variables (.env)
+### Environment Variables
 ```bash
 # API Configuration
 API_KEY=your_api_key_here
@@ -212,9 +212,8 @@ LOG_LEVEL=INFO
 - Adjust GPU memory utilization (`--gpu_memory_utilization 0.5`)
 
 ### API Rate Limiting
-- Increase retry delay (`--retry_delay 5`)
 - Reduce batch size (`--batch_size 1`)
-- Configure rate limiting (`--max_requests_per_minute 30`)
+- Failed requests are retried up to 5 times with exponential back-off (`max_retries` in `datatagger/utils/api_utils.py`); there is no CLI flag for retry delay or request rate
 
 ### File Format Errors
 - Use data formatter before processing
